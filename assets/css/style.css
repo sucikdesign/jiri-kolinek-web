@@ -403,7 +403,7 @@ html { scrollbar-color: var(--ink-3) var(--paper); accent-color: var(--accent); 
   text-align: right; text-wrap: balance;
   color: var(--hero-sub);
 }
-.hero__sub--a { grid-column: 3; margin-right: calc(-1 * var(--gutter)); }
+.hero__sub--a { grid-column: 3; text-align: left; }   /* flush left on its guide line */
 .hero__sub--b { grid-column: 4; }
 
 .hero__scroll {
