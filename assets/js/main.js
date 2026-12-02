@@ -523,7 +523,7 @@
       sprite.width = px; sprite.height = Math.ceil(px * MH / MW);
       sctx.setTransform(px / MW, 0, 0, px / MW, 0, 0);
       sctx.clearRect(0, 0, MW, MH);
-      sctx.fillStyle = getComputedStyle(heroStage).color;
+      sctx.fillStyle = currentTheme() === 'dark' ? '#ffffff' : '#271d17';   // from the theme, not a mid-transition colour
       sctx.fill(MARK);
     };
     const build = () => {
