@@ -499,49 +499,51 @@
   }
 
   /* ------------------------------------------------------------------
-     Hero: pointer trail that only touches the gradient.
-     A grid of small squares reveals a 180°-rotated copy of the background
-     around the pointer; the squares shrink and fade as the trail decays.
+     Hero: pointer trail made of the Imperial Vision symbol.
+     A staggered grid of small "V" marks fades in around the pointer;
+     each mark grows and fades with the trail as it decays.
      ------------------------------------------------------------------ */
   const trail = $('.hero__trail');
   const heroStage = $('.hero__stage');
-  const heroBgEl = $('.hero__bg-img');
-  if (trail && heroStage && heroBgEl && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    let heroBgImg = new Image();
+  if (trail && heroStage && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const ctx = trail.getContext('2d');
-    const alt = document.createElement('canvas');
-    const actx = alt.getContext('2d');
-    const CELL = 10;          // css px per square
-    const RADIUS = 9;         // cells
-    let dpr = 1, cols = 0, rows = 0, w = 0, h = 0, field = new Float32Array(0), active = false, raf = 0, ready = false, last = null;
+    const MARK = new Path2D('M602.386 11.382L446.251 468.783C443.668 476.364 432.937 476.364 430.354 468.783L418.426 433.692C416.935 429.303 416.935 424.536 418.426 420.147L478.843 243.138C481.825 234.402 483.337 225.246 483.337 216.006V16.8C483.337 7.518 475.819 0 466.537 0H321.637C312.355 0 304.837 7.518 304.837 16.8V216.279C304.837 225.498 306.349 234.675 309.331 243.411L394.024 491.61L416.221 556.668L419.35 565.845L419.476 566.223L472.921 722.82C475.252 729.624 481.636 734.202 488.818 734.202H532.267C539.449 734.202 545.854 729.624 548.164 722.82L787.291 22.218C791.008 11.319 782.902 0 771.394 0H618.283C611.101 0 604.696 4.578 602.386 11.382Z M0.923957 22.218L240.009 722.799C242.34 729.603 248.724 734.181 255.906 734.181H408.954C420.462 734.181 428.568 722.862 424.851 711.963L185.766 11.382C183.435 4.578 177.051 0 169.869 0H16.821C5.29196 0 -2.81404 11.319 0.923957 22.218Z');
+    const MW = 788, MH = 734;      // symbol box
+    const PITCH = 30;              // css px between marks
+    const SIZE = 14;               // css px, mark width at full strength
+    const RADIUS = 4.6;            // in grid steps
+    const sprite = document.createElement('canvas');
+    const sctx = sprite.getContext('2d');
+    let dpr = 1, cols = 0, rows = 0, field = new Float32Array(0), raf = 0, last = null;
 
+    // the mark, pre-rendered once per theme in the hero text colour
+    const paintSprite = () => {
+      const px = Math.ceil(SIZE * dpr * 2);
+      sprite.width = px; sprite.height = Math.ceil(px * MH / MW);
+      sctx.setTransform(px / MW, 0, 0, px / MW, 0, 0);
+      sctx.clearRect(0, 0, MW, MH);
+      sctx.fillStyle = getComputedStyle(heroStage).color;
+      sctx.fill(MARK);
+    };
     const build = () => {
       const r = heroStage.getBoundingClientRect();
-      w = r.width; h = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
-      trail.width = Math.round(w * dpr); trail.height = Math.round(h * dpr);
-      alt.width = trail.width; alt.height = trail.height;
-      cols = Math.ceil(w / CELL); rows = Math.ceil(h / CELL);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      trail.width = Math.round(r.width * dpr); trail.height = Math.round(r.height * dpr);
+      cols = Math.ceil(r.width / PITCH) + 1; rows = Math.ceil(r.height / PITCH) + 1;
       field = new Float32Array(cols * rows);
-      // cover-fit the gradient, rotated 180°
-      const iw = heroBgImg.naturalWidth, ih = heroBgImg.naturalHeight;
-      if (!iw) return;
-      const sc = Math.max(alt.width / iw, alt.height / ih);
-      const dw = iw * sc, dh = ih * sc;
-      actx.setTransform(1, 0, 0, 1, 0, 0);
-      actx.clearRect(0, 0, alt.width, alt.height);
-      actx.translate(alt.width, alt.height); actx.rotate(Math.PI);
-      actx.filter = 'saturate(1.25) contrast(1.35) brightness(1.04)';
-      actx.drawImage(heroBgImg, (alt.width - dw) / 2, (alt.height - dh) / 2, dw, dh);
-      ready = true;
+      paintSprite();
     };
+    const pos = k => { const c = k % cols, row = (k / cols) | 0; return [c * PITCH + (row & 1 ? PITCH / 2 : 0), row * PITCH]; };
 
     const stamp = (x, y, power) => {
-      const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-      for (let j = -RADIUS; j <= RADIUS; j++) {
+      const cy = Math.round(y / PITCH);
+      for (let j = -Math.ceil(RADIUS); j <= Math.ceil(RADIUS); j++) {
         const yy = cy + j; if (yy < 0 || yy >= rows) continue;
-        for (let i = -RADIUS; i <= RADIUS; i++) {
+        const off = yy & 1 ? PITCH / 2 : 0;
+        const cx = Math.round((x - off) / PITCH);
+        for (let i = -Math.ceil(RADIUS); i <= Math.ceil(RADIUS); i++) {
           const xx = cx + i; if (xx < 0 || xx >= cols) continue;
-          const d = Math.sqrt(i * i + j * j) / RADIUS; if (d > 1) continue;
+          const d = Math.hypot(xx * PITCH + off - x, yy * PITCH - y) / (RADIUS * PITCH); if (d > 1) continue;
           const v = power * (1 - d * d);
           const k = yy * cols + xx;
           if (v > field[k]) field[k] = v;
@@ -554,30 +556,29 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, trail.width, trail.height);
       let alive = false;
-      const c = CELL * dpr;
+      const ratio = MH / MW;
       for (let k = 0; k < field.length; k++) {
-        let v = field[k];
-        if (v < 0.03) { field[k] = 0; continue; }
+        const v = field[k];
+        if (v < 0.02) { field[k] = 0; continue; }
         alive = true;
-        const s = c * 0.82 * Math.min(1, v * 1.15);  // square size follows intensity, keeps a pixel gap
-        const x = (k % cols) * c + (c - s) / 2, y = Math.floor(k / cols) * c + (c - s) / 2;
-        ctx.globalAlpha = Math.min(1, v * 1.2);
-        ctx.drawImage(alt, x, y, s, s, x, y, s, s);
-        field[k] = v * 0.962;                       // decay (~1.2 s)
+        const [x, y] = pos(k);
+        const w = SIZE * (0.45 + 0.55 * Math.min(1, v)) * dpr, h = w * ratio;
+        ctx.globalAlpha = Math.min(0.55, v * 0.7);
+        ctx.drawImage(sprite, x * dpr - w / 2, y * dpr - h / 2, w, h);
+        field[k] = v * 0.955;                        // decay (~1 s)
       }
       ctx.globalAlpha = 1;
       if (alive) raf = requestAnimationFrame(draw);
     };
 
     const onMove = e => {
-      if (e.pointerType !== 'mouse' || reduce.matches || !ready) return;
+      if (e.pointerType !== 'mouse' || reduce.matches) return;
       if (window.scrollY > heroStage.offsetHeight * 0.4) return;
       const r = heroStage.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
-      // fill the gap between events so fast moves leave a continuous trail
-      if (last) {
+      if (last) {   // fill the gap between events so fast moves leave a continuous trail
         const dx = x - last.x, dy = y - last.y, dist = Math.hypot(dx, dy);
-        const steps = Math.min(12, Math.floor(dist / (CELL * 2)));
+        const steps = Math.min(12, Math.floor(dist / PITCH));
         for (let s = 1; s <= steps; s++) stamp(last.x + dx * s / (steps + 1), last.y + dy * s / (steps + 1), 1);
       }
       stamp(x, y, 1);
@@ -585,19 +586,10 @@
       if (!raf) raf = requestAnimationFrame(draw);
     };
 
-    // the gradient is a CSS background that changes with the theme: load the current one
-    const loadBg = () => {
-      const m = /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(heroBgEl).backgroundImage);
-      if (!m) return;
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => { heroBgImg = img; field.fill(0); build(); };
-      img.src = m[1];
-    };
+    build();
     heroStage.addEventListener('pointermove', onMove, { passive: true });
     heroStage.addEventListener('pointerleave', () => { last = null; });
-    loadBg();
-    document.addEventListener('themechange', () => requestAnimationFrame(loadBg));
+    document.addEventListener('themechange', () => requestAnimationFrame(paintSprite));
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
   }
 
