@@ -43,10 +43,10 @@
   --hero-img: url("../img/hero-light-1920.webp");
   --hero-base: #e7e1cf;
   --hero-fg: #271d17;
-  --hero-headline: rgba(39, 29, 23, 0.7);
-  --hero-sub: rgba(39, 29, 23, 0.64);
-  --hero-nav: rgba(39, 29, 23, 0.6);
-  --hero-brand: rgba(39, 29, 23, 0.8);
+  --hero-headline: #534740;   /* solid warm brown for hero text */
+  --hero-sub: #534740;
+  --hero-nav: #534740;
+  --hero-brand: #534740;
   --hero-line: rgba(39, 29, 23, 0.16);
   --hero-shade: rgba(39, 29, 23, 0.38);
   --contact-line: rgba(39, 29, 23, 0.28);
@@ -919,7 +919,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
    gradient underneath it so the name stays readable in both themes */
 @media (max-width: 720px) {
   .hero__copy { top: auto; bottom: calc(5svh + env(safe-area-inset-bottom, 0px)); }
-  .hero__headline { color: var(--hero-fg); }
+  .hero__headline { color: var(--hero-headline); }
   .hero__portrait {
     --ph: min(86svh, 175vw);
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0,0,0,.45) 66%, rgba(0,0,0,0) 79%);
