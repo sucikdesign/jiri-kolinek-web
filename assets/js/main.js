@@ -500,7 +500,8 @@
 
   /* ------------------------------------------------------------------
      Hero: pointer trail made of the Imperial Vision symbol.
-     A staggered grid of small "V" marks fades in around the pointer;
+     A staggered grid of small "V" marks (every other one turned 180°)
+     fades in around the pointer;
      each mark grows and fades with the trail as it decays.
      ------------------------------------------------------------------ */
   const trail = $('.hero__trail');
@@ -509,9 +510,9 @@
     const ctx = trail.getContext('2d');
     const MARK = new Path2D('M602.386 11.382L446.251 468.783C443.668 476.364 432.937 476.364 430.354 468.783L418.426 433.692C416.935 429.303 416.935 424.536 418.426 420.147L478.843 243.138C481.825 234.402 483.337 225.246 483.337 216.006V16.8C483.337 7.518 475.819 0 466.537 0H321.637C312.355 0 304.837 7.518 304.837 16.8V216.279C304.837 225.498 306.349 234.675 309.331 243.411L394.024 491.61L416.221 556.668L419.35 565.845L419.476 566.223L472.921 722.82C475.252 729.624 481.636 734.202 488.818 734.202H532.267C539.449 734.202 545.854 729.624 548.164 722.82L787.291 22.218C791.008 11.319 782.902 0 771.394 0H618.283C611.101 0 604.696 4.578 602.386 11.382Z M0.923957 22.218L240.009 722.799C242.34 729.603 248.724 734.181 255.906 734.181H408.954C420.462 734.181 428.568 722.862 424.851 711.963L185.766 11.382C183.435 4.578 177.051 0 169.869 0H16.821C5.29196 0 -2.81404 11.319 0.923957 22.218Z');
     const MW = 788, MH = 734;      // symbol box
-    const PITCH = 30;              // css px between marks
+    const PITCH = 22;              // css px between marks
     const SIZE = 14;               // css px, mark width at full strength
-    const RADIUS = 4.6;            // in grid steps
+    const RADIUS = 6.2;            // in grid steps
     const sprite = document.createElement('canvas');
     const sctx = sprite.getContext('2d');
     let dpr = 1, cols = 0, rows = 0, field = new Float32Array(0), raf = 0, last = null;
@@ -564,9 +565,12 @@
         const [x, y] = pos(k);
         const w = SIZE * (0.45 + 0.55 * Math.min(1, v)) * dpr, h = w * ratio;
         ctx.globalAlpha = Math.min(0.55, v * 0.7);
-        ctx.drawImage(sprite, x * dpr - w / 2, y * dpr - h / 2, w, h);
+        const flip = ((k % cols) + ((k / cols) | 0)) & 1 ? -1 : 1;   // every other mark upside down
+        ctx.setTransform(flip, 0, 0, flip, x * dpr, y * dpr);
+        ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
         field[k] = v * 0.955;                        // decay (~1 s)
       }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
       if (alive) raf = requestAnimationFrame(draw);
     };
