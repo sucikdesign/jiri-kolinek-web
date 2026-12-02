@@ -384,23 +384,27 @@ html { scrollbar-color: var(--ink-3) var(--paper); accent-color: var(--accent); 
 }
 .hero__portrait img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 
-/* copy: headline ends on the right grid line, sub-line underneath */
+/* copy: same 4-column grid as the guide lines. The headline ends on the right
+   grid line; two sub-lines sit in the last two columns, each set flush right
+   against its guide line. */
 .hero__copy {
   position: absolute; z-index: 3;
-  right: var(--margin);
+  left: var(--margin); right: var(--margin);
   bottom: 17svh;
-  width: calc((100% - 2 * var(--margin)) * 0.598);
-  display: grid; gap: clamp(22px, 5.5svh, 60px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--gutter); row-gap: clamp(22px, 5.5svh, 60px);
   will-change: transform;
 }
-.hero__headline { display: block; color: var(--hero-headline); font-weight: 400; line-height: 0; }
+.hero__headline { grid-column: 1 / -1; justify-self: end; width: 59.8%; display: block; color: var(--hero-headline); font-weight: 400; line-height: 0; }
 .hero__headline-clip { display: block; }
 .hl-svg { width: 100%; height: auto; overflow: visible; }
 .hero__sub {
-  max-width: 19.6em;
-  font-size: var(--fs-lead); line-height: 1.42; font-weight: 600; letter-spacing: -0.012em;
+  font-size: var(--fs-body); line-height: 1.55; font-weight: 600;
+  text-align: right; text-wrap: balance;
   color: var(--hero-sub);
 }
+.hero__sub--a { grid-column: 3; margin-right: calc(-1 * var(--gutter)); }
+.hero__sub--b { grid-column: 4; }
 
 .hero__scroll {
   position: absolute; z-index: 4; right: var(--margin); bottom: 28px;
@@ -901,9 +905,11 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 @media (max-width: 720px), (max-width: 1100px) and (orientation: portrait) {
   .hero__copy {
     top: calc(var(--header-h) + clamp(20px, 4svh, 48px)); bottom: auto;
-    left: var(--margin); right: var(--margin); width: auto;
-    gap: clamp(14px, 2.4svh, 28px);
+    row-gap: clamp(14px, 2.4svh, 28px);
   }
+  .hero__headline { width: 100%; }
+  .hero__sub--a { grid-column: 1 / 3; }
+  .hero__sub--b { grid-column: 3 / 5; }
   .hero__portrait { --ph: min(66svh, 140vw); left: 50%; margin-left: calc(var(--ph) * -0.25); }
 }
 @media (min-width: 721px) and (max-width: 1100px) and (orientation: portrait) {
