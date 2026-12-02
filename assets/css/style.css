@@ -30,7 +30,7 @@
   --accent: #a92333;          /* wine red — buttons, fills, large type */
   --accent-rgb: 169, 35, 51;
   --accent-text: #a92333;     /* accent for small text on the page */
-  --accent-on-inv: #e8737f;   /* accent for small text on inverse bands */
+  --accent-on-inv: #a92333;   /* accent for small text on inverse bands */
   --accent-soft: #d98690;
   --accent-pale: #eccaca;
   --btn-hover-bg: #271d17;
@@ -104,7 +104,7 @@
     --line-strong: rgba(255, 255, 255, 0.3);
     --inv: #0e0e0e;
     --inv-deep: #0a0a0a;
-    --accent-text: #e8737f;
+    --accent-text: #a92333;
     --btn-hover-bg: #f3f1ed;
     --btn-hover-fg: #161616;
     --track: rgba(255, 255, 255, 0.07);
@@ -135,7 +135,7 @@
   --line-strong: rgba(255, 255, 255, 0.3);
   --inv: #0e0e0e;
   --inv-deep: #0a0a0a;
-  --accent-text: #e8737f;
+  --accent-text: #a92333;
   --btn-hover-bg: #f3f1ed;
   --btn-hover-fg: #161616;
   --track: rgba(255, 255, 255, 0.07);
