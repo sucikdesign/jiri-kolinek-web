@@ -12,10 +12,42 @@
   const ease = t => 1 - Math.pow(1 - t, 3);
 
   /* ------------------------------------------------------------------
+     Theme: light / dark. Follows the device until the visitor picks one;
+     the choice is remembered. Other modules listen for 'themechange'.
+     ------------------------------------------------------------------ */
+  const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
+  const store = {
+    get() { try { return localStorage.getItem('jk-theme'); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem('jk-theme', v); } catch (e) { /* private mode */ } }
+  };
+  const currentTheme = () => doc.getAttribute('data-theme') || (darkMQ.matches ? 'dark' : 'light');
+  const themeMetas = $$('meta[name="theme-color"]');
+  const syncTheme = () => {
+    const t = currentTheme();
+    doc.classList.toggle('is-dark', t === 'dark');
+    $$('.theme-toggle').forEach(b => {
+      b.setAttribute('aria-label', t === 'dark' ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim');
+      b.setAttribute('aria-pressed', String(t === 'dark'));
+    });
+    if (doc.hasAttribute('data-theme')) themeMetas.forEach(m => m.setAttribute('content', t === 'dark' ? '#1a1a1a' : '#efeadb'));
+    document.dispatchEvent(new CustomEvent('themechange', { detail: t }));
+  };
+  let themeAnimT;
+  $$('.theme-toggle').forEach(b => b.addEventListener('click', () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    if (!reduce.matches) { doc.classList.add('theme-anim'); clearTimeout(themeAnimT); themeAnimT = setTimeout(() => doc.classList.remove('theme-anim'), 650); }
+    doc.setAttribute('data-theme', next);
+    store.set(next);
+    syncTheme();
+  }));
+  darkMQ.addEventListener?.('change', () => { if (!store.get()) { doc.removeAttribute('data-theme'); syncTheme(); } });
+  syncTheme();
+
+  /* ------------------------------------------------------------------
      Load choreography + intro
-     1. orange screen, Jiří's signature draws itself
-     2. "JIŘÍ KOLÍNEK" rises in the centre at 60 % of its hero size
-     3. it glides and grows into its hero position while the orange
+     1. plain screen in the theme colour, Jiří's signature draws itself
+     2. "ROSTEME SPOLU" rises in the centre at 60 % of its hero size
+     3. it glides and grows into its hero position while the screen
         dissolves into the gradient
      4. on landing, the portrait and the rest of the hero come in
      ------------------------------------------------------------------ */
@@ -84,7 +116,7 @@
 
     // 2 — name rises in the centre at 60 % of its hero size
     const name = $('.intro__name', intro);
-    const target = $('.hero__headline:not(.hero__headline--ghost)').getBoundingClientRect();
+    const target = $('.hero__headline').getBoundingClientRect();
     Object.assign(name.style, { left: target.left + 'px', top: target.top + 'px', width: target.width + 'px' });
     const dx = window.innerWidth / 2 - (target.left + target.width / 2);
     const dy = window.innerHeight / 2 - (target.top + target.height / 2);
@@ -94,7 +126,7 @@
     intro.classList.add('is-name-in');
     if (!skipped) await sleep(1050);
 
-    // 3 — glide into place while the orange dissolves into the gradient
+    // 3 — glide into place while the screen dissolves into the gradient
     doc.classList.add('bg-in');
     intro.classList.add('is-bg-out');
     await tween(1350, p => {
@@ -322,7 +354,7 @@
      Scroll-driven frame (parallax, hero, words, signature, steps)
      ------------------------------------------------------------------ */
   const heroBg = $('[data-hero="bg"]');
-  const heroHeads = $$('[data-hero="headline"]');
+  const heroCopy = $('.hero__copy');
   const heroPortrait = $('[data-hero="portrait"]');
   const parallax = $$('[data-parallax]').map(el => ({ el, k: parseFloat(el.dataset.parallax) || 0 }));
   const steps = $('[data-steps]');
@@ -355,7 +387,7 @@
     if (motion && y < heroH * 1.1) {
       const p = clamp(y / heroH);
       heroBg.style.transform = `translate3d(0, ${p * 12}%, 0) scale(${1 + p * 0.08})`;
-      heroHeads.forEach(h => { h.style.transform = `translate3d(0, ${p * -22}vh, 0)`; });
+      if (heroCopy) heroCopy.style.transform = `translate3d(0, ${p * -22}vh, 0)`;
       heroPortrait.style.transform = `translate3d(0, ${p * 5}vh, 0) scale(${1 - p * 0.03})`;
     }
 
@@ -473,8 +505,9 @@
      ------------------------------------------------------------------ */
   const trail = $('.hero__trail');
   const heroStage = $('.hero__stage');
-  const heroBgImg = $('.hero__bg img');
-  if (trail && heroStage && heroBgImg && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const heroBgEl = $('.hero__bg-img');
+  if (trail && heroStage && heroBgEl && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let heroBgImg = new Image();
     const ctx = trail.getContext('2d');
     const alt = document.createElement('canvas');
     const actx = alt.getContext('2d');
@@ -552,8 +585,19 @@
       if (!raf) raf = requestAnimationFrame(draw);
     };
 
-    const init = () => { build(); heroStage.addEventListener('pointermove', onMove, { passive: true }); heroStage.addEventListener('pointerleave', () => { last = null; }); };
-    if (heroBgImg.complete && heroBgImg.naturalWidth) init(); else heroBgImg.addEventListener('load', init, { once: true });
+    // the gradient is a CSS background that changes with the theme: load the current one
+    const loadBg = () => {
+      const m = /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(heroBgEl).backgroundImage);
+      if (!m) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { heroBgImg = img; field.fill(0); build(); };
+      img.src = m[1];
+    };
+    heroStage.addEventListener('pointermove', onMove, { passive: true });
+    heroStage.addEventListener('pointerleave', () => { last = null; });
+    loadBg();
+    document.addEventListener('themechange', () => requestAnimationFrame(loadBg));
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
   }
 
@@ -583,14 +627,14 @@
   }
 
   /* ------------------------------------------------------------------
-     Cursor: small orange square that trails the pointer
+     Cursor: small accent square that trails the pointer
      ------------------------------------------------------------------ */
   const cursor = $('.cursor');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   if (cursor && finePointer.matches) {
     doc.classList.add('has-cursor');
     let tx = -100, ty = -100, cx = -100, cy = -100, raf = 0, shown = false;
-    const lightZones = '.hero, .contact, .btn, .header:not(.is-solid), .menu';
+    const lightZones = '.btn:not(:hover), .menu';
     const interactive = 'a, button, [role="button"], .chip, .chart__seg, label[for], input[type="checkbox"]';
     const loop = () => {
       const k = reduce.matches ? 1 : 0.2;   // the slight delay

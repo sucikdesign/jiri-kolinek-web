@@ -24,6 +24,9 @@ The form validates its fields, then:
 ## Editing content
 Edit text directly in `index.html`. The chart data (SAB servis, 03/2026, read from the chart on sabservis.cz/imperial-vision) is in `build.py`. After changing `src/index.src.html` or the chart data, run `python3 build.py`.
 
+## Light and dark theme
+The site has a light and a dark version. By default it follows the visitor's device setting (`prefers-color-scheme`); the button next to "Domluvit schůzku" switches the theme and the choice is remembered in the browser (`localStorage`, key `jk-theme`). All colours are tokens at the top of `style.css` (`:root` = light, the `prefers-color-scheme: dark` block and `[data-theme="dark"]` = dark).
+
 ## Notes
 - Border radius is 0 everywhere (enforced globally in CSS).
 - Animations respect `prefers-reduced-motion`.
